@@ -87,9 +87,9 @@
       display: grid; place-items: center; container-type: size;
     }
     .stage-viewport.is-collage-mode { height: clamp(310px, min(34vw, calc(100dvh - 560px)), 428px); }
-    .stage-viewport.has-ratio { background: #efeee7; border-radius: 12px; }
+    .stage-viewport.has-ratio { background: #efeee7; }
     .stage {
-      width: 100%; height: 100%; border-radius: 12px; container-type: size;
+      width: 100%; height: 100%; container-type: size;
       display: grid; place-items: center; overflow: hidden; position: relative;
       background: linear-gradient(to bottom, #e4e6d8, #b8c6c0);
       box-shadow: inset 0 0 0 1px #0001;
@@ -105,7 +105,7 @@
     }
     .stage-content img {
       display: block; max-width: 76%; max-height: 75%; width: auto; height: auto;
-      border-radius: 5px; outline: 1px solid #ffffff30;
+      outline: 1px solid #ffffff30;
       box-shadow: 0 16px 48px #17202a38, 0 2px 8px #17202a29;
     }
     .stage-content.is-collage {
@@ -174,8 +174,6 @@
     [data-gradient-type="halftone"] i { background: radial-gradient(circle,#dce5ee 18%,transparent 34%) 0 0 / 4px 4px,
       linear-gradient(27deg,#060910,#63768c,#05070d 71%); }
     [data-gradient-type="ribbon"] i { background: linear-gradient(118deg,#172b54,#286cd3 36%,#a7c9f7 53%,#2b67c0 63%,#242350); }
-    [data-gradient-type="ribbon-ripple"] i { background: repeating-radial-gradient(ellipse at 8% 38%,
-      #3c568c 0%,#5677b6 13%,#c3d9f5 21%,#88a7d7 26%,#3c568c 34%); }
     .gradient-rail-wrap { padding: 7px 15px 0; }
     .gradient-rail { position: relative; height: 28px; cursor: crosshair; touch-action: manipulation; }
     .gradient-rail::before { content: ""; position: absolute; inset: 7px 0; border-radius: 8px; background: var(--rail-paint); }
@@ -237,6 +235,7 @@
     .presets { margin-top: 21px; }
     .section-top { margin: 0 2px 10px; }
     .slot-grid { display: grid; grid-template-columns: repeat(var(--preset-count), minmax(0,1fr)); gap: 9px; }
+    #style-slots { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); }
     .preset-group { margin-top: 16px; }
     .slot {
       display: grid; gap: 6px; padding: 5px 5px 7px; min-width: 0;
@@ -247,6 +246,7 @@
       border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: #eff3eb;
     }
     .slot-swatch { height: 39px; border-radius: 6px; background: #e4e5db; box-shadow: inset 0 0 0 1px #0001; }
+    .slot-swatch.square-corners { border-radius: 0; }
     .slot-caption { display: flex; align-items: center; min-width: 0; gap: 4px; padding: 0 4px; }
     .slot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 640; }
     .slot.add-slot { min-height: 74px; place-content: center; border-style: dashed; color: var(--strong); font: 24px/1 var(--mono); }
@@ -463,6 +463,10 @@
           <div class="section-top"><h2 id="special-presets-title">特殊渐变</h2></div>
           <div class="slot-grid" id="special-slots"></div>
         </section>
+        <section class="preset-group" id="style-preset-group" aria-labelledby="style-presets-title">
+          <div class="section-top"><h2 id="style-presets-title">样式浏览</h2></div>
+          <div class="slot-grid" id="style-slots"></div>
+        </section>
         <section class="preset-group" id="custom-preset-group" aria-labelledby="custom-presets-title">
           <div class="section-top"><h2 id="custom-presets-title">自定义预设</h2></div>
           <div class="slot-grid" id="custom-slots"></div>
@@ -539,7 +543,6 @@
             <button type="button" class="gradient-style" data-gradient-type="glow"><i aria-hidden="true"></i>边缘弥散</button>
             <button type="button" class="gradient-style" data-gradient-type="halftone"><i aria-hidden="true"></i>点阵流光</button>
             <button type="button" class="gradient-style" data-gradient-type="ribbon"><i aria-hidden="true"></i>丝带流光</button>
-            <button type="button" class="gradient-style" data-gradient-type="ribbon-ripple"><i aria-hidden="true"></i>丝带水波</button>
           </div>
         </section>
         <section class="gradient-section" aria-labelledby="gradient-color-title">
@@ -915,10 +918,24 @@
         brightness: 0.5, saturation: 0.25, softness: 0.45
       } },
       ...[["streak", "拉丝渐变"], ["grain", "弥散渐变"], ["freeform", "自由渐变"], ["glow", "边缘弥散"],
-        ["halftone", "点阵流光"], ["ribbon", "丝带流光"], ["ribbon-ripple", "丝带水波"]].map(([id, name]) => ({
+        ["halftone", "点阵流光"], ["ribbon", "丝带流光"]].map(([id, name]) => ({
         id, name, pattern: id, params: { ...defaults, top: "area", bottom: "area" }
       }))
     ];
+    const styleVariants = [
+      { id: "ribbon-two", name: "丝带-2色", pattern: "ribbon", offsets: [0, 1], palette: "accents" },
+      { id: "ribbon-soft", name: "丝带-柔和", pattern: "ribbon", palette: "harmonious", softness: 0.5 },
+      { id: "ribbon-narrow", name: "丝带-窄", pattern: "ribbon", texture: { shaftWidth: 0.5 } },
+      { id: "streak-narrow", name: "拉丝-窄", pattern: "streak", texture: { transitionWidth: 0.52 } },
+      { id: "streak-soft", name: "拉丝-柔和", pattern: "streak", palette: "harmonious", softness: 0.45 },
+      { id: "glow-three", name: "边缘-3色", pattern: "glow", offsets: [0, 0.62, 1], palette: "sampled",
+        texture: { squareRim: true } },
+      { id: "halftone-three", name: "点阵-3色", pattern: "halftone", offsets: [0, 0.5, 1], palette: "midtones",
+        texture: { bandWidth: 1.48, coloredGround: true } }
+    ].map(({ softness = 0, ...preset }) => ({
+      ...preset, params: { ...defaults, top: "area", bottom: "area", softness }
+    }));
+    const presets = [...builtIns, ...styleVariants];
 
     const unitSlider = { min: -1, max: 1, step: 0.05 };
     const positiveSlider = { ...unitSlider, min: 0 };
@@ -1200,7 +1217,7 @@
     const controlFields = Object.values(controls).flat();
     const tuningKeys = ["edge", "brightness", "saturation", "softness"];
     const customDefaults = { ...defaults, top: "area", bottom: "area", hueGap: -5 };
-    const customIndex = builtIns.length;
+    const customIndex = presets.length;
 
     function normalize(params) {
       const restored = { ...defaults };
@@ -1227,7 +1244,7 @@
     const library = Array.isArray(storedPresets?.library) ? storedPresets.library
       .filter(preset => preset && typeof preset.id === "string" && typeof preset.name === "string" && preset.name.trim())
       .map(preset => ({ id: preset.id, name: preset.name, params: normalize(preset.params) })) : [];
-    const slots = builtIns.map(entry => {
+    const slots = presets.map(entry => {
       const saved = storedPresets?.tuning?.[entry.id];
       const params = { ...entry.params };
       const tuned = normalize(saved);
@@ -1253,7 +1270,7 @@
 
     function persist() {
       try {
-        const tuning = Object.fromEntries(builtIns.map(({ id }, index) => [id,
+        const tuning = Object.fromEntries(presets.map(({ id }, index) => [id,
           Object.fromEntries(tuningKeys.map(key => [key, slots[index][key]]))]));
         localStorage.setItem(storageKey, JSON.stringify({ library, tuning, tuningVersion, customId: custom.id }));
         return true;
@@ -1330,14 +1347,16 @@
     $("slots").style.setProperty("--preset-count", builtIns.length - specialCount);
     $("special-slots").style.setProperty("--preset-count", specialCount);
     $("custom-slots").style.setProperty("--preset-count", specialCount);
-    const cards = builtIns.map((preset, index) => {
+    const cards = presets.map((preset, index) => {
       const card = presetCard(preset.name);
+      const styleVariant = index >= builtIns.length;
       const dot = document.createElement("span");
       dot.className = "review-dot";
       card.caption.append(dot);
+      card.swatch.classList.toggle("square-corners", Boolean(preset.texture?.squareRim));
       card.button.addEventListener("click", () => selectSlot(index));
-      $(preset.pattern ? "special-slots" : "slots").append(card.button);
-      return { ...card, dot };
+      $(styleVariant ? "style-slots" : preset.pattern ? "special-slots" : "slots").append(card.button);
+      return { ...card, dot, styleVariant };
     });
     const customButton = document.createElement("button");
     customButton.type = "button";
@@ -1408,23 +1427,25 @@
       const previous = [];
       let activeResult;
       for (const [index, card] of cards.entries()) {
-        const preset = builtIns[index];
+        if (review && card.styleVariant) continue;
+        const preset = presets[index];
         card.button.setAttribute("aria-label", preset.name);
         card.button.setAttribute("aria-pressed", String(index === active && !useManual));
         card.dot.hidden = !review;
         if (review) setGradeDot(card.dot, gradeFor(review.index, index));
         if (!analysis) continue;
-        const result = preset.pattern ? patternPreset(preset.pattern, slots[index], analysis, collagePalettes) :
+        const result = preset.pattern ? patternPreset(preset, slots[index], analysis, collagePalettes) :
           endpoints(slots[index], analysis, preset.strategy, previous);
         previous.push(result);
         card.swatch.style.backgroundImage = result.preview || gradientCss(result);
-        if (!review && preset.pattern) {
+        if (!review && preset.pattern && !card.styleVariant) {
           const tile = $("gradient-styles").querySelector('[data-gradient-type="' + preset.pattern + '"] i');
           tile.style.backgroundImage = result.preview;
           tile.style.backgroundSize = "cover";
         }
         if (index === active) activeResult = result;
       }
+      $("style-preset-group").hidden = Boolean(review);
       $("custom-preset-group").hidden = Boolean(review);
       customButton.setAttribute("aria-pressed", String(active === customIndex && !custom.id && !useManual));
       if (!review && analysis) for (const { button, swatch, preset } of customCards) {
@@ -1716,7 +1737,7 @@
         full.find(color => color.share >= 0.015 && distance2(main, color.lab) >= 0.075 ** 2)?.lab;
       const [L, a, b] = main;
       const shade = [L >= 0.52 ? Math.max(0, L - 0.20) : Math.min(1, L + 0.24), a * 0.82, b * 0.82];
-      collagePaletteByPhoto.set(photo, [main, alternate || shade]);
+      collagePaletteByPhoto.set(photo, { accents: [main, alternate || shade], samples: full });
       if (paletteOnly) return;
       return { ...analysis, source: img, edges: new Map() };
     }
@@ -1921,7 +1942,7 @@
 
     $("reset").addEventListener("click", () => {
       if (active === customIndex) custom = { params: { ...customDefaults } };
-      else slots[active] = { ...builtIns[active].params };
+      else slots[active] = { ...presets[active].params };
       refreshControls();
       refreshLibrary();
       render();
@@ -2273,8 +2294,6 @@
     const gradientRemove = $("gradient-remove");
     const paletteInput = $("gradient-color");
     const gradientStyles = [...$("gradient-styles").querySelectorAll("button")];
-    const ribbonStops = [{ at: 0, color: "#15264A" }, { at: 0.38, color: "#1D62D0" },
-      { at: 0.72, color: "#7385D5" }, { at: 1, color: "#C4E8FF" }];
     const referenceStops = {
       streak: [{ at: 0, color: "#F4AC50" }, { at: 0.55, color: "#C72812" }, { at: 1, color: "#160E05" }],
       grain: [
@@ -2293,24 +2312,22 @@
         { at: 0.81, color: "#EF79C4" }, { at: 1, color: "#FFEDF9" }],
       halftone: [{ at: 0, color: "#05070C" }, { at: 0.32, color: "#313E58" },
         { at: 0.65, color: "#93ABC8" }, { at: 1, color: "#FFF0DC" }],
-      ribbon: ribbonStops,
-      "ribbon-ripple": ribbonStops
+      ribbon: [{ at: 0, color: "#15264A" }, { at: 0.38, color: "#1D62D0" },
+        { at: 0.72, color: "#7385D5" }, { at: 1, color: "#C4E8FF" }]
     };
     // Each entry sets the single-photo accent, lightness shift and chroma scale for a stop.
-    const ribbonTones = [[0, -0.56, 0.72], [0, 0.05, 1.10], [1, 0.33, 0.98], [2, 0.79, 0.66]];
     const patternTones = {
       streak: [[0, 0.23, 1.05], [1, 0.04, 1.12], [1, -0.62, 0.55]],
       grain: [[0, 0.60, 0.72], [2, 0.75, 0.62], [1, 0.08, 1.08], [0, 0.12, 1.05]],
       freeform: [[0, 0.18, 1], [1, 0.36, 0.92], [2, 0.05, 1.06], [0, 0.48, 0.87]],
       glow: [[0, -0.76, 0.46], [0, -0.32, 0.88], [0, 0.32, 1.02], [1, 0.87, 0.38]],
       halftone: [[0, -0.82, 0.32], [1, -0.46, 0.75], [0, 0.25, 0.87], [2, 0.85, 0.56]],
-      ribbon: ribbonTones,
-      "ribbon-ripple": ribbonTones
+      ribbon: [[0, -0.56, 0.72], [0, 0.05, 1.10], [1, 0.33, 0.98], [2, 0.79, 0.66]]
     };
     const maxPatternPhotos = Math.max(...Object.values(referenceStops).map(stops => stops.length));
     const defaultGradientAxis = [{ x: 0.5, y: 0.09 }, { x: 0.5, y: 0.91 }];
     const isSpatial = type => type === "freeform" || type === "grain";
-    const surfaceStyles = new Set(["glow", "halftone", "ribbon", "ribbon-ripple"]);
+    const surfaceStyles = new Set(["glow", "halftone", "ribbon"]);
     const patternCache = new Map();
     let activePattern = null;
     let gradientDraft = null;
@@ -2366,39 +2383,97 @@
       return rgbHex(mixColor(rgbaOf(before.color), rgbaOf(after.color), (at - before.at) / (after.at - before.at)));
     }
 
-    function styleStops(type, analysis, collagePalettes) {
-      const reference = referenceStops[type];
-      if (!analysis?.patternPalette) return structuredClone(reference);
-      const sources = collagePalettes.slice(0, reference.length);
-      let assigned = [];
-      if (sources.length > 1) {
-        const perPhoto = Math.floor(reference.length / sources.length);
-        const remainder = reference.length % sources.length;
-        assigned = sources.flatMap((palette, i) => palette.slice(0, perPhoto + Number(i < remainder)));
+    function splitPatternStops(count, groups) {
+      const sources = groups.slice(0, count);
+      const perPhoto = Math.floor(count / sources.length);
+      const remainder = count % sources.length;
+      return sources.map((group, i) => ({ group, count: perPhoto + Number(i < remainder) }));
+    }
+
+    function compatibleTones(a, b) {
+      return Math.abs(a.lab[0] - b.lab[0]) <= 0.22 &&
+        (Math.min(a.chroma, b.chroma) < 0.022 || hueDistance(a, b) <= 48);
+    }
+
+    function softenedPatternTone(color, anchor) {
+      const center = clamp(anchor.lab[0], 0.42, 0.75);
+      const L = clamp(color.lab[0], center - 0.12, center + 0.12);
+      if (anchor.chroma < 0.022) {
+        const scale = Math.min(1, 0.025 / Math.max(color.chroma, 0.001));
+        return [L, color.lab[1] * scale, color.lab[2] * scale];
       }
+      const difference = (color.hue - anchor.hue + 540) % 360 - 180;
+      const hue = (anchor.hue + clamp(difference, -28, 28)) * Math.PI / 180;
+      const chroma = Math.min(color.chroma, anchor.chroma + 0.035, 0.17);
+      return [L, chroma * Math.cos(hue), chroma * Math.sin(hue)];
+    }
+
+    function sampledPatternColors(preset, count, analysis, collagePalettes) {
+      const sources = collagePalettes.length > 1 ? collagePalettes.map(palette => palette.samples) : [analysis.full];
+      const allocations = splitPatternStops(count, sources);
+      let anchor;
+      if (preset.palette === "harmonious") {
+        const samples = allocations.flatMap(({ group }) => group);
+        const support = color => allocations.reduce((total, { group }) => total + group
+          .reduce((share, candidate) => share + (compatibleTones(color, candidate) ? candidate.share : 0), 0), 0);
+        const score = color => support(color) * (0.80 + 0.20 * (1 - Math.abs(color.lab[0] - 0.61))) + color.share * 0.16;
+        const ranked = samples.map(color => ({ color, score: score(color) }));
+        anchor = ranked.reduce((best, candidate) => candidate.score > best.score ? candidate : best).color;
+      }
+
+      return allocations.flatMap(({ group, count }) => {
+        const score = color => {
+          if (anchor) return color.share * (compatibleTones(color, anchor) ? 1 : 0.08) /
+            (1 + 8 * distance2(color.lab, anchor.lab));
+          if (preset.palette === "accents") return accentScore(color) * (0.35 + 0.65 * clamp((color.lab[0] - 0.23) / 0.42));
+          return color.share;
+        };
+        const ranked = [...group].sort((a, b) => score(b) - score(a));
+        const midtones = preset.palette === "midtones" ? ranked.filter(color => color.lab[0] >= 0.27) : [];
+        const candidates = midtones.length ? [...midtones, ...ranked.filter(color => color.lab[0] < 0.27)] : ranked;
+        const chosen = candidates.slice(0, count);
+        while (chosen.length < count) chosen.push(chosen[chosen.length % candidates.length]);
+        const tones = chosen.map(color => anchor ? softenedPatternTone(color, anchor) : color.lab);
+        if (preset.palette === "midtones") return tones;
+        const direction = preset.pattern === "streak" ? -1 : 1;
+        return tones.sort((a, b) => direction * (a[0] - b[0]));
+      });
+    }
+
+    function styleStops(preset, analysis, collagePalettes) {
+      const { pattern } = preset;
+      const base = referenceStops[pattern];
+      const reference = preset.offsets?.map(at => ({ at, color: interpolatedColor(base, at) })) || base;
+      if (!analysis?.patternPalette) return structuredClone(reference);
+      if (preset.palette) {
+        const colors = sampledPatternColors(preset, reference.length, analysis, collagePalettes);
+        return reference.map((stop, i) => ({ ...stop, color: hexOf(colors[i]) }));
+      }
+      const assigned = collagePalettes.length > 1 ? splitPatternStops(reference.length, collagePalettes)
+        .flatMap(({ group, count }) => group.accents.slice(0, count)) : [];
       return reference.map((stop, i) => {
-        const [singleAccent, shift, chroma] = patternTones[type][i];
+        const [singleAccent, shift, chroma] = patternTones[pattern][i];
         const [L, a, b] = assigned[i] || analysis.patternPalette[singleAccent];
         const light = shift < 0 ? L * (1 + shift) : L + (1 - L) * shift;
         return { ...stop, color: hexOf([light, a * chroma, b * chroma]) };
       });
     }
 
-    function patternPreset(type, params, analysis, collagePalettes) {
-      const colors = styleStops(type, analysis, collagePalettes);
+    function patternPreset(preset, params, analysis, collagePalettes) {
+      const colors = styleStops(preset, analysis, collagePalettes);
       const key = [params.brightness, params.saturation, params.softness, ...colors.map(stop => stop.color)].join(",");
-      const cached = patternCache.get(type);
+      const cached = patternCache.get(preset.id);
       if (cached?.key === key) return cached;
       const stops = colors.map(stop => ({ ...stop,
         color: hexOf(finishColor(rgbToLab(...rgbaOf(stop.color)), params, false).lab) }));
-      const gradient = { type, axis: defaultGradientAxis, stops };
+      const gradient = { type: preset.pattern, axis: defaultGradientAxis, stops, texture: preset.texture };
       const swatch = document.createElement("canvas");
       swatch.width = 180;
       swatch.height = 60;
       paintGradient(swatch.getContext("2d"), swatch.width, swatch.height, gradient);
       const result = { key, gradient, top: stops[0].color, bottom: stops.at(-1).color, note: "",
         preview: 'url("' + swatch.toDataURL() + '")' };
-      patternCache.set(type, result);
+      patternCache.set(preset.id, result);
       return result;
     }
 
@@ -2439,13 +2514,16 @@
       const { x, y, dx, dy, length } = axis;
       const lateral = Math.max(1, Math.abs(dy) * width + Math.abs(dx) * height);
       const along = length * length;
+      const transitionWidth = gradient.texture?.transitionWidth ?? 1;
+      const span = 0.55 * transitionWidth;
+      const start = 0.10 + (0.55 - span) / 2;
       for (let row = 0; row < height; row++) {
         for (let column = 0; column < width; column++) {
           const horizontal = column - x, vertical = row - y;
           const t = (horizontal * dx + vertical * dy) / along;
           const v = 0.5 + (horizontal * dy - vertical * dx) / lateral;
           const flow = smoothNoise(v * 17) * 0.21 + smoothNoise(v * 85) * 0.085 + smoothNoise(v * 192) * 0.045;
-          const value = (t - 0.10 + flow) / 0.55;
+          const value = (t - start + flow * transitionWidth) / span;
           const rgb = table[Math.round(clamp(value) * 255)];
           const at = (row * width + column) * 4;
           pixels[at] = rgb[0];
@@ -2504,42 +2582,29 @@
       ctx.putImageData(output, 0, 0);
     }
 
-    function ribbonRippleValue(t, v) {
-      // Deform off-center ripples so the crests bunch together around the folds.
-      const x = v - 0.10 + 0.118 * Math.sin(5.6 * t - 1.4) + 0.043 * Math.sin(11 * t + 4 * v);
-      const y = 0.89 * (t - 0.34) + 0.095 * Math.sin(5 * v + 2.5 * t) - 0.06 * Math.sin(8.8 * v - 4 * t);
-      const radius = Math.hypot(x, y);
-      const fold = Math.sin(4.6 * t + 3.2 * v);
-      const phase = radius * 5.8 + 0.19 * Math.sin(11 * radius + 2.2 * t) + 0.22 * fold;
-      const wave = phase - Math.floor(phase);
-      const crest = glint(wave, 0.64, 0.068 + 0.029 * (1 + Math.sin(11 * v - 5 * t)));
-      const shoulder = glint(wave, 0.72, 0.21);
-      const trough = glint(wave, 0.40, 0.21);
-      const light = 0.74 + 0.22 * Math.cos(5.7 * v - 3.2 * t);
-      return 0.54 + light * (0.40 * crest + 0.21 * shoulder) - 0.41 * trough + 0.085 * fold;
-    }
-
-    function surfaceValue(type, x, y, t, v) {
-      if (type === "ribbon-ripple") return ribbonRippleValue(t, v);
+    function surfaceValue(type, x, y, t, v, texture) {
       if (type === "glow") {
         const cornerX = Math.max(0, Math.abs(2 * x - 1) - 0.75);
         const cornerY = Math.max(0, Math.abs(2 * y - 1) - 0.75);
-        const rim = clamp(Math.hypot(cornerX, cornerY) * 4.1) ** 1.4;
+        const edge = texture?.squareRim ? Math.max(cornerX, cornerY) : Math.hypot(cornerX, cornerY);
+        const rim = clamp(edge * 4.1) ** 1.4;
         const core = 0.02 + 0.67 * (1 - clamp(t)) ** 1.9;
         return core + (1 - core) * rim;
       }
       if (type === "halftone") {
         const warp = cloudNoise(v * 5.5 + 12, t * 4.5 - 2);
         const horizontal = v + 0.14 * warp;
-        const upper = glint(horizontal, 0.34 + 1.95 * t + 0.09 * Math.sin(5 * t), 0.22 - 0.07 * warp) * glint(t, 0.11, 0.38);
-        const left = glint(horizontal, 0.03 + 0.53 * glint(t, 0.66, 0.255), 0.12 + 0.075 * glint(t, 0.67, 0.22)) * glint(t, 0.69, 0.40);
-        const right = glint(horizontal, 1.28 - 1.2 * (t - 0.52) + 0.11 * Math.sin(7.8 * t), 0.16 + 0.08 * glint(t, 0.86, 0.24)) * glint(t, 0.90, 0.47);
+        const bandWidth = texture?.bandWidth ?? 1;
+        const upper = glint(horizontal, 0.34 + 1.95 * t + 0.09 * Math.sin(5 * t), (0.22 - 0.07 * warp) * bandWidth) * glint(t, 0.11, 0.38);
+        const left = glint(horizontal, 0.03 + 0.53 * glint(t, 0.66, 0.255), (0.12 + 0.075 * glint(t, 0.67, 0.22)) * bandWidth) * glint(t, 0.69, 0.40);
+        const right = glint(horizontal, 1.28 - 1.2 * (t - 0.52) + 0.11 * Math.sin(7.8 * t), (0.16 + 0.08 * glint(t, 0.86, 0.24)) * bandWidth) * glint(t, 0.90, 0.47);
         const haze = 0.18 * glint(horizontal, 0.45 - 0.25 * t, 0.61) * (0.5 + warp);
         return 0.025 + 0.97 * Math.max(upper, left, right) + haze;
       }
       const cloud = cloudNoise(v * 3.4 + 3, t * 4.2 - 2);
       const horizontal = v + 0.13 * cloud;
-      const shaft = glint(horizontal, 0.82 - 0.53 * t + 0.085 * Math.sin(4.6 * t), 0.095 + 0.057 * glint(t, 0.43, 0.31));
+      const shaftWidth = (0.095 + 0.057 * glint(t, 0.43, 0.31)) * (texture?.shaftWidth ?? 1);
+      const shaft = glint(horizontal, 0.82 - 0.53 * t + 0.085 * Math.sin(4.6 * t), shaftWidth);
       const lowerLight = glint(horizontal, 0.48 - 0.42 * (t - 0.54), 0.068) * glint(t, 1.09, 0.25);
       const upperHaze = glint(horizontal + 0.23 * t, 0.18, 0.25) * glint(t, -0.08, 0.30);
       const scatteredLight = glint(horizontal + 0.68 * t, 0.43, 0.055) * glint(t, 0.30, 0.17) +
@@ -2563,7 +2628,8 @@
       const along = length * length;
       const lateral = Math.max(1, Math.abs(dy) * width + Math.abs(dx) * height);
       const dots = gradient.type === "halftone";
-      const grainStrength = gradient.type === "ribbon-ripple" ? 45 : gradient.type === "ribbon" ? 49 : 0;
+      const textured = gradient.type === "ribbon";
+      const coloredGround = gradient.texture?.coloredGround;
       const spacing = clamp(Math.round(Math.min(width, height) / 90), 4, 7);
       for (let row = 0; row < height; row++) {
         for (let column = 0; column < width; column++) {
@@ -2571,9 +2637,10 @@
           const v = dots ? (Math.floor(row / spacing) + 0.5) * spacing : row;
           const t = ((u - x) * dx + (v - y) * dy) / along;
           const across = 0.5 + ((u - x) * dy - (v - y) * dx) / lateral;
-          const value = clamp(surfaceValue(gradient.type, u / width, v / height, t, across));
-          const grain = grainStrength ? gradientNoise(column + 23, row + 99) * grainStrength : 0;
+          const value = clamp(surfaceValue(gradient.type, u / width, v / height, t, across, gradient.texture));
+          const grain = textured ? gradientNoise(column + 23, row + 99) * 49 : 0;
           const rgb = table[Math.round((dots ? 0.18 + value * 0.82 : value) * 255)];
+          const ground = coloredGround ? table[Math.round(value * 107)] : table[0];
           const at = (row * width + column) * 4;
           let coverage = 1;
           if (dots) {
@@ -2581,7 +2648,7 @@
             coverage = clamp(radius - Math.hypot(column + 0.5 - u, row + 0.5 - v) + 0.48);
           }
           for (let channel = 0; channel < 3; channel++) {
-            pixels[at + channel] = table[0][channel] * (1 - coverage) + rgb[channel] * coverage + grain;
+            pixels[at + channel] = ground[channel] * (1 - coverage) + rgb[channel] * coverage + grain;
           }
           pixels[at + 3] = 255;
         }
@@ -3032,6 +3099,7 @@
     function useGradientStyle(type) {
       const oldType = gradientDraft.type;
       gradientDraft.type = type;
+      delete gradientDraft.texture;
       if (isSpatial(type) && !isSpatial(oldType)) {
         const stops = gradientDraft.stops.map(({ color, at }) => ({ color, trackAt: at }));
         const originalCount = stops.length;
