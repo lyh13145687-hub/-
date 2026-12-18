@@ -234,6 +234,8 @@
 
     .presets { margin-top: 21px; }
     .section-top { margin: 0 2px 10px; }
+    .preset-toolbar { justify-content: flex-start; }
+    .preset-shape { min-height: 30px; font-size: 12px; border-color: var(--line); }
     .slot-grid { display: grid; grid-template-columns: repeat(var(--preset-count), minmax(0,1fr)); gap: 9px; }
     .preset-group { margin-top: 16px; }
     .slot {
@@ -285,7 +287,7 @@
     .placement-actions { display: flex; justify-content: flex-end; }
     .placement-actions .quiet-button { padding-inline: 6px; }
     .json-actions { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 4px; }
-    .review-toggle { font-size: 12px; border-color: var(--line); }
+    .toolbar-button { font-size: 12px; border-color: var(--line); }
     .review-toggle[aria-pressed="true"] { background: #e9f0e7; border-color: #9ab2a4; color: var(--strong); }
     .review-body { padding: 0 17px 17px; display: grid; gap: 12px; }
     .review-position { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -356,14 +358,14 @@
       .topbar-inner { min-height: 62px; gap: 8px; flex-wrap: wrap; padding-block: 6px; }
       .workspace { padding-block: 12px 26px; }
       .brand, .file-actions { gap: 7px; }
-      .file-actions { margin-inline-start: auto; }
+      .file-actions { margin-inline-start: auto; flex-wrap: wrap; justify-content: flex-end; }
       h1 { font-size: 16px; }
       .mark { width: 30px; height: 30px; border-radius: 9px; }
       .mark::before { inset: 6px; }
       .mark::after { inset: 10px 6px 4px; }
       .upload-button { padding-inline: 9px; min-height: 35px; font-size: 12px; }
       .file-actions .view-switch button { padding-inline: 7px; }
-      .review-toggle { font-size: 11px; padding-inline: 5px; min-height: 32px; }
+      .toolbar-button { font-size: 11px; padding-inline: 5px; min-height: 32px; }
       .panel-top, .preview-meta { padding-inline: 12px; }
       .stage-viewport { margin-inline: 8px; }
       .preview-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
@@ -389,10 +391,11 @@
           <button type="button" id="single-mode" aria-pressed="true">单图</button>
           <button type="button" id="collage-mode" aria-pressed="false">拼图</button>
         </div>
+        <button type="button" class="quiet-button toolbar-button" id="download-parameters">下载参数</button>
+        <button type="button" class="quiet-button toolbar-button review-toggle" id="review-toggle" aria-pressed="false">审核模式</button>
+        <button type="button" class="quiet-button toolbar-button" id="clear-review" hidden>清空审核</button>
         <input type="file" id="upload" accept="image/*" hidden>
         <button type="button" class="action upload-button" id="open-upload">上传图片</button>
-        <button type="button" class="quiet-button review-toggle" id="review-toggle" aria-pressed="false">审核模式</button>
-        <button type="button" class="quiet-button review-toggle" id="clear-review" hidden>清空审核</button>
       </div>
     </div>
   </header>
@@ -453,8 +456,9 @@
       </section>
 
       <section class="presets" aria-labelledby="presets-title">
-        <div class="section-top">
+        <div class="section-top preset-toolbar">
           <h2 id="presets-title">渐变预设</h2>
+          <button type="button" class="quiet-button preset-shape" id="preset-shape" aria-controls="slots">径向</button>
         </div>
         <div class="slot-grid" id="slots" role="group" aria-label="渐变预设"></div>
         <section class="preset-group" aria-labelledby="special-presets-title">
@@ -531,12 +535,12 @@
           <div class="gradient-styles" id="gradient-styles">
             <button type="button" class="gradient-style" data-gradient-type="linear"><i aria-hidden="true"></i>线性</button>
             <button type="button" class="gradient-style" data-gradient-type="radial"><i aria-hidden="true"></i>径向</button>
-            <button type="button" class="gradient-style" data-gradient-type="streak"><i aria-hidden="true"></i>拉丝-窄</button>
-            <button type="button" class="gradient-style" data-gradient-type="grain"><i aria-hidden="true"></i>弥散渐变</button>
-            <button type="button" class="gradient-style" data-gradient-type="freeform"><i aria-hidden="true"></i>自由渐变</button>
-            <button type="button" class="gradient-style" data-gradient-type="glow"><i aria-hidden="true"></i>边缘弥散</button>
-            <button type="button" class="gradient-style" data-gradient-type="halftone"><i aria-hidden="true"></i>点阵-3色</button>
-            <button type="button" class="gradient-style" data-gradient-type="ribbon"><i aria-hidden="true"></i>丝带流光</button>
+            <button type="button" class="gradient-style" data-gradient-type="streak"><i aria-hidden="true"></i>拉丝</button>
+            <button type="button" class="gradient-style" data-gradient-type="grain"><i aria-hidden="true"></i>弥散</button>
+            <button type="button" class="gradient-style" data-gradient-type="freeform"><i aria-hidden="true"></i>自由</button>
+            <button type="button" class="gradient-style" data-gradient-type="glow"><i aria-hidden="true"></i>梯度</button>
+            <button type="button" class="gradient-style" data-gradient-type="halftone"><i aria-hidden="true"></i>点阵</button>
+            <button type="button" class="gradient-style" data-gradient-type="ribbon"><i aria-hidden="true"></i>流光</button>
           </div>
         </section>
         <section class="gradient-section" aria-labelledby="gradient-color-title">
@@ -702,6 +706,7 @@
   <script>
     "use strict";
 
+    const developerSource = "<!doctype html>\n" + document.documentElement.outerHTML;
     const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
     const linear = Float64Array.from({ length: 256 }, (_, i) => {
       const v = i / 255;
@@ -912,12 +917,12 @@
         brightness: 0.5, saturation: 0.25, softness: 0.45
       } },
       ...[
-        { id: "streak-narrow", name: "拉丝-窄", pattern: "streak", texture: { transitionWidth: 0.52 } },
-        { id: "grain", name: "弥散渐变" },
-        { id: "freeform", name: "自由渐变" },
-        { id: "glow", name: "边缘弥散" },
-        { id: "halftone-three", name: "点阵-3色", pattern: "halftone", texture: { bandWidth: 1.48, coloredGround: true } },
-        { id: "ribbon", name: "丝带流光" }
+        { id: "streak-narrow", name: "拉丝", pattern: "streak", texture: { transitionWidth: 0.52 } },
+        { id: "grain", name: "弥散" },
+        { id: "freeform", name: "自由" },
+        { id: "glow", name: "梯度" },
+        { id: "halftone-three", name: "点阵", pattern: "halftone", texture: { bandWidth: 1.48, coloredGround: true } },
+        { id: "ribbon", name: "流光" }
       ].map(preset => ({ pattern: preset.id, ...preset, params: { ...defaults, top: "area", bottom: "area" } }))
     ];
 
@@ -1241,6 +1246,7 @@
     });
     const savedCustom = library.find(preset => preset.id === storedPresets?.customId);
     let custom = { id: savedCustom?.id, params: { ...(savedCustom?.params || customDefaults) } };
+    let presetShape = storedPresets?.presetShape === "radial" ? "radial" : "linear";
     let active = 0;
     let review = null;
     let image;
@@ -1256,7 +1262,7 @@
       try {
         const tuning = Object.fromEntries(builtIns.map(({ id }, index) => [id,
           Object.fromEntries(tuningKeys.map(key => [key, slots[index][key]]))]));
-        localStorage.setItem(storageKey, JSON.stringify({ library, tuning, tuningVersion, customId: custom.id }));
+        localStorage.setItem(storageKey, JSON.stringify({ library, tuning, tuningVersion, customId: custom.id, presetShape }));
         return true;
       } catch {
         return false;
@@ -1402,6 +1408,7 @@
     }
 
     function render() {
+      $("preset-shape").textContent = presetShape === "radial" ? "线性" : "径向";
       const analysis = review ? review.analysis : image;
       const collagePalettes = collage ? (review ? review.photos : photos).slice(0, maxPatternPhotos)
         .map(photo => collagePaletteByPhoto.get(photo)).filter(Boolean) : [];
@@ -1418,7 +1425,7 @@
         const result = preset.pattern ? patternPreset(preset, slots[index], analysis, collagePalettes) :
           endpoints(slots[index], analysis, preset.strategy, previous);
         previous.push(result);
-        card.swatch.style.backgroundImage = result.preview || gradientCss(result);
+        card.swatch.style.backgroundImage = result.preview || gradientCss(result, presetShape);
         if (!review && preset.pattern) {
           const tile = $("gradient-styles").querySelector('[data-gradient-type="' + preset.pattern + '"] i');
           tile.style.backgroundImage = result.preview;
@@ -1435,7 +1442,7 @@
       }
       if (analysis && active === customIndex) activeResult = endpoints(custom.params, analysis);
       if (activeResult) {
-        $("stage").style.backgroundImage = gradientCss(activeResult);
+        $("stage").style.backgroundImage = gradientCss(activeResult, shapeForSlot(active));
         for (const end of ["top", "bottom"]) {
           $(end + "-dot").style.backgroundColor = activeResult[end];
           $(end + "-hex").value = activeResult[end];
@@ -1448,7 +1455,16 @@
       refreshGradientMode();
     }
 
-    const gradientCss = result => `linear-gradient(to bottom, ${result.top}, ${result.bottom})`;
+    const shapeForSlot = index => index < customIndex && !builtIns[index].pattern ? presetShape : "linear";
+    const gradientCss = (result, shape = "linear") => shape === "radial" ?
+      `radial-gradient(circle farthest-corner at center, ${result.top}, ${result.bottom})` :
+      `linear-gradient(to bottom, ${result.top}, ${result.bottom})`;
+
+    $("preset-shape").addEventListener("click", () => {
+      presetShape = presetShape === "radial" ? "linear" : "radial";
+      persist();
+      render();
+    });
 
     function showStatus(message, error = false) {
       $("status").classList.toggle("error", error);
@@ -2080,6 +2096,34 @@
       copyResult(json, "复制预设 JSON", () => showStatus("已复制预设 JSON。"));
     });
 
+    function parametersMarkdown() {
+      const data = { version: 1, canvasMode: collage ? "collage" : "single",
+        gradientPresets: [], specialGradients: [], customPresets: library };
+      for (const [index, { id, name, pattern, strategy, texture }] of builtIns.entries()) {
+        const params = slots[index];
+        if (pattern) {
+          data.specialGradients.push({ id, name, pattern, params, texture,
+            axis: pattern === "streak" ? streakGradientAxis : defaultGradientAxis,
+            referenceStops: referenceStops[pattern], patternTones: patternTones[pattern] });
+        } else data.gradientPresets.push({ id, name, type: presetShape, strategy, params });
+      }
+      const fence = "`".repeat(3);
+      return ["# 智能渐变取色参数与开发代码", "", "## 当前预设参数", "",
+        fence + "json", JSON.stringify(data, null, 2), fence, "", "## 开发代码", "",
+        "将下方代码保存为 HTML 文件即可运行。", "", fence + "html", developerSource, fence, ""].join("\n");
+    }
+
+    $("download-parameters").addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([parametersMarkdown()], { type: "text/markdown;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "智能渐变取色-参数与开发代码.md";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    });
+
     const reviewKey = "smart-gradient-review-v1";
     let ratings = loadStored(reviewKey) || {};
     const reviewMode = () => collage ? "collage" : "single";
@@ -2326,6 +2370,8 @@
     function refreshGradientMode() {
       const editing = Boolean(gradientDraft && !review);
       const manual = currentManualGradient();
+      const preview = manual || activePattern;
+      const type = preview?.type ?? shapeForSlot(active);
       if (!editing && samplingGradient) stopSampling();
       $("edit-gradient").hidden = Boolean(review);
       $("edit-gradient").setAttribute("aria-pressed", String(Boolean(manual)));
@@ -2334,9 +2380,9 @@
       $("settings").hidden = Boolean(review || editing);
       gradientCanvas.hidden = !(manual || activePattern);
       gradientOverlay.hidden = !editing;
-      $("preview-endpoints").hidden = isSpatial((manual || activePattern)?.type);
-      $("top-label").textContent = manual || activePattern ? "起" : "顶";
-      $("bottom-label").textContent = manual || activePattern ? "末" : "底";
+      $("preview-endpoints").hidden = isSpatial(type);
+      $("top-label").textContent = type === "radial" ? "中心" : preview ? "起" : "顶";
+      $("bottom-label").textContent = type === "radial" ? "外缘" : preview ? "末" : "底";
       if (manual && !editing) {
         $("settings-title").textContent = "画布设置";
         for (const id of ["reset", "unsaved", "source-settings", "edge-settings", "selection-settings", "post-settings", "custom-actions"]) {
@@ -3038,12 +3084,14 @@
     function startManualGradient() {
       if (review || gradientDraft) return;
       const preview = currentManualGradient() || activePattern;
+      const type = shapeForSlot(active);
       const colors = ["top-hex", "bottom-hex"].map((id, index) => {
         const value = $(id).value;
         return /^#[0-9a-f]{6}$/i.test(value) ? value : ["#A5C2AE", "#456C59"][index];
       });
       gradientDraft = preview ? structuredClone(preview) : {
-        type: "linear", axis: [{ x: 0.5, y: 0 }, { x: 0.5, y: 1 }],
+        type, axis: type === "radial" ? [{ x: 0.5, y: 0.5 }, { x: 1, y: 1 }] :
+          [{ x: 0.5, y: 0 }, { x: 0.5, y: 1 }],
         stops: colors.map((color, at) => ({ color, at }))
       };
       selectedGradientStop = 0;
