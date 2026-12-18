@@ -924,7 +924,7 @@
     ];
     const styleVariants = [
       { id: "ribbon-two", name: "丝带-2色", pattern: "ribbon", offsets: [0, 1], palette: "accents" },
-      { id: "ribbon-soft", name: "丝带-柔和", pattern: "ribbon", palette: "harmonious", softness: 0.5 },
+      { id: "ribbon-soft", name: "丝带-柔和", pattern: "ribbon", offsets: [0, 1], palette: "soft-area" },
       { id: "ribbon-narrow", name: "丝带-窄", pattern: "ribbon", texture: { shaftWidth: 0.5 } },
       { id: "streak-narrow", name: "拉丝-窄", pattern: "streak", texture: { transitionWidth: 0.52 } },
       { id: "streak-soft", name: "拉丝-柔和", pattern: "streak", palette: "harmonious", softness: 0.45 },
@@ -1213,7 +1213,7 @@
 
     const $ = id => document.getElementById(id);
     const storageKey = "smart-gradient-presets-v2";
-    const tuningVersion = 4;
+    const tuningVersion = 5;
     const controlFields = Object.values(controls).flat();
     const tuningKeys = ["edge", "brightness", "saturation", "softness"];
     const customDefaults = { ...defaults, top: "area", bottom: "area", hueGap: -5 };
@@ -1252,6 +1252,9 @@
       const savedVersion = storedPresets?.tuningVersion ?? 0;
       if (entry.id === "ig" && savedVersion < 3 && saved?.edge === defaults.edge) {
         params.edge = entry.params.edge;
+      }
+      if (entry.id === "ribbon-soft" && savedVersion < 5 && saved?.softness === 0.5) {
+        params.softness = entry.params.softness;
       }
       return params;
     });
@@ -1425,7 +1428,7 @@
         .map(photo => collagePaletteByPhoto.get(photo)).filter(Boolean) : [];
       const useManual = Boolean(currentManualGradient());
       const previous = [];
-      let activeResult;
+      let activeResult, softPair;
       for (const [index, card] of cards.entries()) {
         if (review && card.styleVariant) continue;
         const preset = presets[index];
@@ -1434,8 +1437,9 @@
         card.dot.hidden = !review;
         if (review) setGradeDot(card.dot, gradeFor(review.index, index));
         if (!analysis) continue;
-        const result = preset.pattern ? patternPreset(preset, slots[index], analysis, collagePalettes) :
+        const result = preset.pattern ? patternPreset(preset, slots[index], analysis, collagePalettes, softPair) :
           endpoints(slots[index], analysis, preset.strategy, previous);
+        if (preset.strategy === "soft-area") softPair = result;
         previous.push(result);
         card.swatch.style.backgroundImage = result.preview || gradientCss(result);
         if (!review && preset.pattern && !card.styleVariant) {
@@ -2295,7 +2299,7 @@
     const paletteInput = $("gradient-color");
     const gradientStyles = [...$("gradient-styles").querySelectorAll("button")];
     const referenceStops = {
-      streak: [{ at: 0, color: "#F4AC50" }, { at: 0.55, color: "#C72812" }, { at: 1, color: "#160E05" }],
+      streak: [{ at: 0.09, color: "#F4AC50" }, { at: 0.5, color: "#C72812" }, { at: 0.91, color: "#160E05" }],
       grain: [
         { at: 0, x: 0.23, y: 0.22, spread: 1.25, color: "#F9E9D2" },
         { at: 1 / 3, x: 0.48, y: 0.58, spread: 1.04, color: "#FFF4DB" },
@@ -2326,6 +2330,7 @@
     };
     const maxPatternPhotos = Math.max(...Object.values(referenceStops).map(stops => stops.length));
     const defaultGradientAxis = [{ x: 0.5, y: 0.09 }, { x: 0.5, y: 0.91 }];
+    const streakGradientAxis = [{ x: 0.5, y: 0 }, { x: 0.5, y: 1 }];
     const isSpatial = type => type === "freeform" || type === "grain";
     const surfaceStyles = new Set(["glow", "halftone", "ribbon"]);
     const patternCache = new Map();
@@ -2440,11 +2445,14 @@
       });
     }
 
-    function styleStops(preset, analysis, collagePalettes) {
+    function styleStops(preset, analysis, collagePalettes, softPair) {
       const { pattern } = preset;
       const base = referenceStops[pattern];
       const reference = preset.offsets?.map(at => ({ at, color: interpolatedColor(base, at) })) || base;
       if (!analysis?.patternPalette) return structuredClone(reference);
+      if (preset.palette === "soft-area") {
+        return [{ at: 0, color: softPair.top }, { at: 1, color: softPair.bottom }];
+      }
       if (preset.palette) {
         const colors = sampledPatternColors(preset, reference.length, analysis, collagePalettes);
         return reference.map((stop, i) => ({ ...stop, color: hexOf(colors[i]) }));
@@ -2459,14 +2467,15 @@
       });
     }
 
-    function patternPreset(preset, params, analysis, collagePalettes) {
-      const colors = styleStops(preset, analysis, collagePalettes);
+    function patternPreset(preset, params, analysis, collagePalettes, softPair) {
+      const colors = styleStops(preset, analysis, collagePalettes, softPair);
       const key = [params.brightness, params.saturation, params.softness, ...colors.map(stop => stop.color)].join(",");
       const cached = patternCache.get(preset.id);
       if (cached?.key === key) return cached;
       const stops = colors.map(stop => ({ ...stop,
         color: hexOf(finishColor(rgbToLab(...rgbaOf(stop.color)), params, false).lab) }));
-      const gradient = { type: preset.pattern, axis: defaultGradientAxis, stops, texture: preset.texture };
+      const axis = preset.pattern === "streak" ? streakGradientAxis : defaultGradientAxis;
+      const gradient = { type: preset.pattern, axis, stops, texture: preset.texture };
       const swatch = document.createElement("canvas");
       swatch.width = 180;
       swatch.height = 60;
@@ -2507,28 +2516,60 @@
       return Array.from({ length: 256 }, (_, index) => rgbaOf(interpolatedColor(stops, index / 255)));
     }
 
+    function streakBands(stops, widthScale) {
+      const midpoint = (stops[0].at + stops.at(-1).at) / 2;
+      const innerSpan = stops.length === 4 ? stops[2].at - stops[1].at : 0;
+      const colors = stops.map(stop => rgbaOf(stop.color));
+      const bands = stops.slice(0, -1).map((stop, i) => {
+        const next = stops[i + 1];
+        const gap = next.at - stop.at;
+        let center = (stop.at + next.at) / 2;
+        if (innerSpan) {
+          // Favor the inner stops so the outer colors hold their areas around the middle section.
+          const inset = gap * 0.28 + innerSpan * 0.12;
+          if (i === 0) center += inset;
+          if (i === 2) center -= inset;
+        } else center = midpoint + (center - midpoint) * widthScale;
+        return { center, halfWidth: gap * 0.32 * widthScale };
+      });
+      return bands.map(({ center, halfWidth }, i) => {
+        const leftGap = center - (bands[i - 1]?.center ?? -Infinity);
+        const rightGap = (bands[i + 1]?.center ?? Infinity) - center;
+        const span = Math.max(0.0001, Math.min(halfWidth, leftGap * 0.48, rightGap * 0.48));
+        return { start: center - span, end: center + span, from: colors[i], to: colors[i + 1] };
+      });
+    }
+
+    function streakFlow(lateralPosition) {
+      return smoothNoise(lateralPosition * 17) * 0.21 + smoothNoise(lateralPosition * 85) * 0.085 +
+        smoothNoise(lateralPosition * 192) * 0.045;
+    }
+
     function paintStreak(ctx, width, height, axis, gradient) {
-      const table = gradientTable(gradient.stops);
       const output = ctx.createImageData(width, height);
       const pixels = output.data;
       const { x, y, dx, dy, length } = axis;
       const lateral = Math.max(1, Math.abs(dy) * width + Math.abs(dx) * height);
       const along = length * length;
-      const transitionWidth = gradient.texture?.transitionWidth ?? 1;
-      const span = 0.55 * transitionWidth;
-      const start = 0.10 + (0.55 - span) / 2;
+      const widthScale = gradient.texture?.transitionWidth ?? 1;
+      const bands = streakBands(gradient.stops, widthScale);
+      const flowCenter = Array.from({ length: 96 }, (_, i) => streakFlow((i + 0.5) / 96))
+        .reduce((total, sample) => total + sample, 0) / 96;
       for (let row = 0; row < height; row++) {
         for (let column = 0; column < width; column++) {
-          const horizontal = column - x, vertical = row - y;
+          const horizontal = column + 0.5 - x, vertical = row + 0.5 - y;
           const t = (horizontal * dx + vertical * dy) / along;
           const v = 0.5 + (horizontal * dy - vertical * dx) / lateral;
-          const flow = smoothNoise(v * 17) * 0.21 + smoothNoise(v * 85) * 0.085 + smoothNoise(v * 192) * 0.045;
-          const value = (t - start + flow * transitionWidth) / span;
-          const rgb = table[Math.round(clamp(value) * 255)];
+          const position = t + (streakFlow(v) - flowCenter) * widthScale;
+          let bandIndex = 0;
+          while (bandIndex < bands.length - 1 && position >= bands[bandIndex].end) bandIndex++;
+          const band = bands[bandIndex];
+          const progress = clamp((position - band.start) / (band.end - band.start));
+          const mix = progress * progress * (3 - 2 * progress);
           const at = (row * width + column) * 4;
-          pixels[at] = rgb[0];
-          pixels[at + 1] = rgb[1];
-          pixels[at + 2] = rgb[2];
+          for (let channel = 0; channel < 3; channel++) {
+            pixels[at + channel] = band.from[channel] + mix * (band.to[channel] - band.from[channel]);
+          }
           pixels[at + 3] = 255;
         }
       }
@@ -2638,7 +2679,7 @@
           const t = ((u - x) * dx + (v - y) * dy) / along;
           const across = 0.5 + ((u - x) * dy - (v - y) * dx) / lateral;
           const value = clamp(surfaceValue(gradient.type, u / width, v / height, t, across, gradient.texture));
-          const grain = textured ? gradientNoise(column + 23, row + 99) * 49 : 0;
+          const grain = textured ? gradientNoise(column + 23, row + 99) * 27 : 0;
           const rgb = table[Math.round((dots ? 0.18 + value * 0.82 : value) * 255)];
           const ground = coloredGround ? table[Math.round(value * 107)] : table[0];
           const at = (row * width + column) * 4;
@@ -2675,7 +2716,8 @@
       const width = stage.clientWidth, height = stage.clientHeight;
       if (!width || !height) return;
       const texture = gradient.type === "streak" || isSpatial(gradient.type) || surfaceStyles.has(gradient.type);
-      const scale = texture ? Math.min(1.5, 630 / Math.max(width, height)) : 1;
+      const textureLimit = gradient.type === "ribbon" ? 800 : 630;
+      const scale = texture ? Math.min(1.5, textureLimit / Math.max(width, height)) : 1;
       const canvasWidth = Math.max(1, Math.round(width * scale));
       const canvasHeight = Math.max(1, Math.round(height * scale));
       if (gradientCanvas.width !== canvasWidth || gradientCanvas.height !== canvasHeight) {
