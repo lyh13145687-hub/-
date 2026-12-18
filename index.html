@@ -174,6 +174,8 @@
     [data-gradient-type="halftone"] i { background: radial-gradient(circle,#dce5ee 18%,transparent 34%) 0 0 / 4px 4px,
       linear-gradient(27deg,#060910,#63768c,#05070d 71%); }
     [data-gradient-type="ribbon"] i { background: linear-gradient(118deg,#172b54,#286cd3 36%,#a7c9f7 53%,#2b67c0 63%,#242350); }
+    [data-gradient-type="ribbon-ripple"] i { background: repeating-radial-gradient(ellipse at 8% 38%,
+      #3c568c 0%,#5677b6 13%,#c3d9f5 21%,#88a7d7 26%,#3c568c 34%); }
     .gradient-rail-wrap { padding: 7px 15px 0; }
     .gradient-rail { position: relative; height: 28px; cursor: crosshair; touch-action: manipulation; }
     .gradient-rail::before { content: ""; position: absolute; inset: 7px 0; border-radius: 8px; background: var(--rail-paint); }
@@ -537,6 +539,7 @@
             <button type="button" class="gradient-style" data-gradient-type="glow"><i aria-hidden="true"></i>边缘弥散</button>
             <button type="button" class="gradient-style" data-gradient-type="halftone"><i aria-hidden="true"></i>点阵流光</button>
             <button type="button" class="gradient-style" data-gradient-type="ribbon"><i aria-hidden="true"></i>丝带流光</button>
+            <button type="button" class="gradient-style" data-gradient-type="ribbon-ripple"><i aria-hidden="true"></i>丝带水波</button>
           </div>
         </section>
         <section class="gradient-section" aria-labelledby="gradient-color-title">
@@ -912,7 +915,7 @@
         brightness: 0.5, saturation: 0.25, softness: 0.45
       } },
       ...[["streak", "拉丝渐变"], ["grain", "弥散渐变"], ["freeform", "自由渐变"], ["glow", "边缘弥散"],
-        ["halftone", "点阵流光"], ["ribbon", "丝带流光"]].map(([id, name]) => ({
+        ["halftone", "点阵流光"], ["ribbon", "丝带流光"], ["ribbon-ripple", "丝带水波"]].map(([id, name]) => ({
         id, name, pattern: id, params: { ...defaults, top: "area", bottom: "area" }
       }))
     ];
@@ -2270,6 +2273,8 @@
     const gradientRemove = $("gradient-remove");
     const paletteInput = $("gradient-color");
     const gradientStyles = [...$("gradient-styles").querySelectorAll("button")];
+    const ribbonStops = [{ at: 0, color: "#15264A" }, { at: 0.38, color: "#1D62D0" },
+      { at: 0.72, color: "#7385D5" }, { at: 1, color: "#C4E8FF" }];
     const referenceStops = {
       streak: [{ at: 0, color: "#F4AC50" }, { at: 0.55, color: "#C72812" }, { at: 1, color: "#160E05" }],
       grain: [
@@ -2288,22 +2293,24 @@
         { at: 0.81, color: "#EF79C4" }, { at: 1, color: "#FFEDF9" }],
       halftone: [{ at: 0, color: "#05070C" }, { at: 0.32, color: "#313E58" },
         { at: 0.65, color: "#93ABC8" }, { at: 1, color: "#FFF0DC" }],
-      ribbon: [{ at: 0, color: "#15264A" }, { at: 0.38, color: "#1D62D0" },
-        { at: 0.72, color: "#7385D5" }, { at: 1, color: "#C4E8FF" }]
+      ribbon: ribbonStops,
+      "ribbon-ripple": ribbonStops
     };
     // Each entry sets the single-photo accent, lightness shift and chroma scale for a stop.
+    const ribbonTones = [[0, -0.56, 0.72], [0, 0.05, 1.10], [1, 0.33, 0.98], [2, 0.79, 0.66]];
     const patternTones = {
       streak: [[0, 0.23, 1.05], [1, 0.04, 1.12], [1, -0.62, 0.55]],
       grain: [[0, 0.60, 0.72], [2, 0.75, 0.62], [1, 0.08, 1.08], [0, 0.12, 1.05]],
       freeform: [[0, 0.18, 1], [1, 0.36, 0.92], [2, 0.05, 1.06], [0, 0.48, 0.87]],
       glow: [[0, -0.76, 0.46], [0, -0.32, 0.88], [0, 0.32, 1.02], [1, 0.87, 0.38]],
       halftone: [[0, -0.82, 0.32], [1, -0.46, 0.75], [0, 0.25, 0.87], [2, 0.85, 0.56]],
-      ribbon: [[0, -0.56, 0.72], [0, 0.05, 1.10], [1, 0.33, 0.98], [2, 0.79, 0.66]]
+      ribbon: ribbonTones,
+      "ribbon-ripple": ribbonTones
     };
     const maxPatternPhotos = Math.max(...Object.values(referenceStops).map(stops => stops.length));
     const defaultGradientAxis = [{ x: 0.5, y: 0.09 }, { x: 0.5, y: 0.91 }];
     const isSpatial = type => type === "freeform" || type === "grain";
-    const surfaceStyles = new Set(["glow", "halftone", "ribbon"]);
+    const surfaceStyles = new Set(["glow", "halftone", "ribbon", "ribbon-ripple"]);
     const patternCache = new Map();
     let activePattern = null;
     let gradientDraft = null;
@@ -2497,7 +2504,23 @@
       ctx.putImageData(output, 0, 0);
     }
 
+    function ribbonRippleValue(t, v) {
+      // Deform off-center ripples so the crests bunch together around the folds.
+      const x = v - 0.10 + 0.118 * Math.sin(5.6 * t - 1.4) + 0.043 * Math.sin(11 * t + 4 * v);
+      const y = 0.89 * (t - 0.34) + 0.095 * Math.sin(5 * v + 2.5 * t) - 0.06 * Math.sin(8.8 * v - 4 * t);
+      const radius = Math.hypot(x, y);
+      const fold = Math.sin(4.6 * t + 3.2 * v);
+      const phase = radius * 5.8 + 0.19 * Math.sin(11 * radius + 2.2 * t) + 0.22 * fold;
+      const wave = phase - Math.floor(phase);
+      const crest = glint(wave, 0.64, 0.068 + 0.029 * (1 + Math.sin(11 * v - 5 * t)));
+      const shoulder = glint(wave, 0.72, 0.21);
+      const trough = glint(wave, 0.40, 0.21);
+      const light = 0.74 + 0.22 * Math.cos(5.7 * v - 3.2 * t);
+      return 0.54 + light * (0.40 * crest + 0.21 * shoulder) - 0.41 * trough + 0.085 * fold;
+    }
+
     function surfaceValue(type, x, y, t, v) {
+      if (type === "ribbon-ripple") return ribbonRippleValue(t, v);
       if (type === "glow") {
         const cornerX = Math.max(0, Math.abs(2 * x - 1) - 0.75);
         const cornerY = Math.max(0, Math.abs(2 * y - 1) - 0.75);
@@ -2540,7 +2563,7 @@
       const along = length * length;
       const lateral = Math.max(1, Math.abs(dy) * width + Math.abs(dx) * height);
       const dots = gradient.type === "halftone";
-      const textured = gradient.type === "ribbon";
+      const grainStrength = gradient.type === "ribbon-ripple" ? 45 : gradient.type === "ribbon" ? 49 : 0;
       const spacing = clamp(Math.round(Math.min(width, height) / 90), 4, 7);
       for (let row = 0; row < height; row++) {
         for (let column = 0; column < width; column++) {
@@ -2549,7 +2572,7 @@
           const t = ((u - x) * dx + (v - y) * dy) / along;
           const across = 0.5 + ((u - x) * dy - (v - y) * dx) / lateral;
           const value = clamp(surfaceValue(gradient.type, u / width, v / height, t, across));
-          const grain = textured ? gradientNoise(column + 23, row + 99) * 49 : 0;
+          const grain = grainStrength ? gradientNoise(column + 23, row + 99) * grainStrength : 0;
           const rgb = table[Math.round((dots ? 0.18 + value * 0.82 : value) * 255)];
           const at = (row * width + column) * 4;
           let coverage = 1;
